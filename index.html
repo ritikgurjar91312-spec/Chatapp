@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ChatApp</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #111b21; height: 100vh; overflow: hidden; }
+    .hidden { display: none !important; }
+
+    /* AUTH */
+    .auth-screen {
+      height: 100vh; display: flex; align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #0b141a 0%, #111b21 100%);
+    }
+    .auth-box {
+      background: #202c33; border-radius: 16px; padding: 40px 36px;
+      width: 380px; display: flex; flex-direction: column;
+      align-items: center; gap: 14px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+    }
+    .auth-logo { font-size: 3.5rem; color: #00a884; }
+    .auth-box h1 { color: #e9edef; font-size: 1.8rem; }
+    .auth-sub { color: #8696a0; font-size: 0.88rem; }
+    .tab-btns { display: flex; border-radius: 8px; overflow: hidden; border: 1px solid #2a3942; width: 100%; }
+    .tab-btn { flex: 1; padding: 9px; background: none; border: none; color: #8696a0; cursor: pointer; font-size: 0.95rem; transition: all 0.2s; }
+    .tab-btn.active { background: #00a884; color: #fff; font-weight: 600; }
+    #loginForm, #registerForm { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+    .auth-box input {
+      background: #2a3942; border: 1px solid #374045; border-radius: 8px;
+      padding: 11px 14px; color: #e9edef; font-size: 0.95rem; outline: none; transition: border 0.2s;
+    }
+    .auth-box input:focus { border-color: #00a884; }
+    .auth-box input::placeholder { color: #8696a0; }
+    .auth-btn {
+      background: #00a884; color: #fff; border: none; border-radius: 8px;
+      padding: 12px; font-size: 1rem; font-weight: 600; cursor: pointer; margin-top: 4px;
+    }
+    .auth-btn:hover { background: #06cf9c; }
+    .auth-error { color: #ff6b6b; font-size: 0.85rem; text-align: center; min-height: 18px; }
+
+    /* APP */
+    .app { display: flex; width: 100vw; height: 100vh; }
+
+    /* Sidebar */
+    .sidebar {
+      width: 360px; min-width: 280px; background: #111b21;
+      border-right: 1px solid #2a3942; display: flex; flex-direction: column; overflow: hidden;
+    }
+    .sidebar-header {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 16px; background: #202c33; flex-shrink: 0;
+    }
+    .avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+    .app-name { flex: 1; color: #e9edef; font-size: 1.1rem; font-weight: 600; }
+    .header-icons { display: flex; gap: 18px; color: #aebac1; font-size: 1.1rem; cursor: pointer; }
+    .header-icons i:hover { color: #e9edef; }
+
+    .search-bar {
+      display: flex; align-items: center; gap: 10px;
+      margin: 8px 12px 4px; background: #202c33; border-radius: 8px;
+      padding: 8px 12px; color: #8696a0; flex-shrink: 0;
+    }
+    .search-bar input { background: none; border: none; outline: none; color: #e9edef; font-size: 0.95rem; width: 100%; }
+    .search-bar input::placeholder { color: #8696a0; }
+
+    .search-results { background: #182229; margin: 0 12px; border-radius: 8px; overflow: hidden; flex-shrink: 0; max-height: 220px; overflow-y: auto; }
+    .search-result-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; cursor: pointer; border-bottom: 1px solid #2a3942; }
+    .search-result-item:hover { background: #2a3942; }
+    .search-result-item .s-name { color: #e9edef; font-size: 0.95rem; }
+    .search-result-item .s-email { color: #8696a0; font-size: 0.78rem; }
+
+    .section-label { color: #8696a0; font-size: 0.78rem; padding: 10px 16px 4px; text-transform: uppercase; letter-spacing: 0.05em; flex-shrink: 0; }
+    .contact-list { list-style: none; overflow-y: auto; flex: 1; }
+    .contact-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; cursor: pointer; border-bottom: 1px solid #1e2a30; transition: background 0.15s; }
+    .contact-item:hover, .contact-item.active { background: #2a3942; }
+    .contact-item .c-info { flex: 1; overflow: hidden; }
+    .contact-item .c-name { color: #e9edef; font-size: 0.97rem; font-weight: 500; }
+    .contact-item .c-last { color: #8696a0; font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .contact-item .c-time { color: #8696a0; font-size: 0.75rem; }
+
+    /* Chat */
+    .chat-area { flex: 1; display: flex; flex-direction: column; background: #0b141a; }
+    .welcome-screen { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #8696a0; gap: 12px; }
+    .welcome-icon { font-size: 5rem; color: #00a884; }
+    .welcome-screen h2 { color: #e9edef; font-size: 1.6rem; }
+    .chat-window { display: flex; flex-direction: column; height: 100%; }
+    .chat-header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: #202c33; border-bottom: 1px solid #2a3942; flex-shrink: 0; }
+    .chat-header .ch-name { flex: 1; color: #e9edef; font-weight: 600; font-size: 1rem; }
+    .chat-header .ch-status { color: #8696a0; font-size: 0.78rem; }
+    .online-dot { width: 8px; height: 8px; background: #00a884; border-radius: 50%; display: inline-block; margin-right: 4px; }
+
+    .messages {
+      flex: 1; overflow-y: auto; padding: 16px;
+      display: flex; flex-direction: column; gap: 4px;
+      background-color: #0b141a;
+      background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23182229' fill-opacity='0.6'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    }
+    .msg-row { display: flex; margin-bottom: 2px; }
+    .msg-row.sent { justify-content: flex-end; }
+    .msg-row.received { justify-content: flex-start; }
+    .bubble { max-width: 65%; padding: 7px 12px 22px; border-radius: 8px; font-size: 0.92rem; position: relative; line-height: 1.4; word-break: break-word; }
+    .sent .bubble { background: #005c4b; color: #e9edef; border-top-right-radius: 2px; }
+    .received .bubble { background: #202c33; color: #e9edef; border-top-left-radius: 2px; }
+    .bubble .ts { position: absolute; bottom: 4px; right: 8px; font-size: 0.68rem; color: #8696a0; white-space: nowrap; }
+    .date-divider { text-align: center; margin: 10px 0; color: #8696a0; font-size: 0.75rem; }
+    .date-divider span { background: #182229; padding: 4px 12px; border-radius: 8px; }
+
+    .chat-input-area { display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: #202c33; position: relative; flex-shrink: 0; }
+    .chat-input-area input { flex: 1; background: #2a3942; border: none; outline: none; border-radius: 8px; padding: 10px 14px; color: #e9edef; font-size: 0.95rem; }
+    .chat-input-area input::placeholder { color: #8696a0; }
+    .icon-btn { background: none; border: none; color: #aebac1; font-size: 1.3rem; cursor: pointer; padding: 6px; border-radius: 50%; transition: color 0.15s, background 0.15s; }
+    .icon-btn:hover { color: #e9edef; background: #2a3942; }
+    .send-btn { color: #00a884; }
+    .send-btn:hover { color: #06cf9c; }
+
+    .emoji-picker { position: absolute; bottom: 64px; left: 16px; background: #233138; border-radius: 12px; padding: 10px; display: flex; flex-wrap: wrap; gap: 6px; width: 280px; max-height: 200px; overflow-y: auto; z-index: 10; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+    .emoji-picker span { font-size: 1.4rem; cursor: pointer; padding: 4px; border-radius: 6px; }
+    .emoji-picker span:hover { background: #2a3942; }
+
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #374045; border-radius: 4px; }
+  </style>
+</head>
+<body>
+
+  <!-- AUTH -->
+  <div class="auth-screen" id="authScreen">
+    <div class="auth-box">
+      <div class="auth-logo"><i class="fa-brands fa-whatsapp"></i></div>
+      <h1>ChatApp</h1>
+      <p class="auth-sub">Connect with anyone, anywhere</p>
+      <div class="tab-btns">
+        <button class="tab-btn active" onclick="switchTab('login', this)">Login</button>
+        <button class="tab-btn" onclick="switchTab('register', this)">Register</button>
+      </div>
+      <div id="loginForm">
+        <input type="email" id="loginEmail" placeholder="Email"/>
+        <input type="password" id="loginPass" placeholder="Password"/>
+        <button class="auth-btn" onclick="doLogin()">Login</button>
+      </div>
+      <div id="registerForm" class="hidden">
+        <input type="text" id="regName" placeholder="Your Name"/>
+        <input type="email" id="regEmail" placeholder="Email"/>
+        <input type="password" id="regPass" placeholder="Password (min 6 chars)"/>
+        <button class="auth-btn" onclick="doRegister()">Create Account</button>
+      </div>
+      <p class="auth-error" id="authError"></p>
+    </div>
+  </div>
+
+  <!-- APP -->
+  <div class="app hidden" id="appScreen">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <img id="myAvatar" class="avatar" src="" alt="me"/>
+        <span class="app-name">ChatApp</span>
+        <div class="header-icons">
+          <i class="fa-solid fa-magnifying-glass" onclick="toggleSearch()"></i>
+          <i class="fa-solid fa-right-from-bracket" title="Logout" onclick="doLogout()"></i>
+        </div>
+      </div>
+      <div class="search-bar hidden" id="searchBar">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" id="searchInput" placeholder="Search by name or email..." oninput="searchUsers()"/>
+      </div>
+      <div id="searchResults" class="search-results hidden"></div>
+      <div class="section-label">Chats</div>
+      <ul class="contact-list" id="contactList"></ul>
+    </aside>
+
+    <main class="chat-area">
+      <div class="welcome-screen" id="welcomeScreen">
+        <i class="fa-brands fa-whatsapp welcome-icon"></i>
+        <h2>ChatApp Web</h2>
+        <p>Click 🔍 to search a user and start chatting</p>
+      </div>
+      <div class="chat-window hidden" id="chatWindow">
+        <div class="chat-header" id="chatHeader"></div>
+        <div class="messages" id="messages"></div>
+        <div class="chat-input-area">
+          <div class="emoji-picker hidden" id="emojiPicker"></div>
+          <button class="icon-btn" id="emojiBtn" onclick="toggleEmoji()"><i class="fa-regular fa-face-smile"></i></button>
+          <input type="text" id="msgInput" placeholder="Type a message" onkeydown="if(event.key==='Enter') sendMessage()"/>
+          <button class="icon-btn send-btn" onclick="sendMessage()"><i class="fa-solid fa-paper-plane"></i></button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Firebase SDKs (compat - works without bundler) -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+  <script>
+    // ── INIT ──────────────────────────────────────────
+    firebase.initializeApp({
+      apiKey: "AIzaSyCpTy4e-kNyBJK-2ZCRDKnsh5-Qw2j7ACE",
+      authDomain: "chatwhat-be4ff.firebaseapp.com",
+      projectId: "chatwhat-be4ff",
+      storageBucket: "chatwhat-be4ff.firebasestorage.app",
+      messagingSenderId: "360134161165",
+      appId: "1:360134161165:web:9e9b584654e2fae82b3644"
+    });
+
+    const auth = firebase.auth();
+    const db   = firebase.firestore();
+
+    const emojis = ["😀","😂","😍","🥰","😎","😢","😡","👍","👎","🙏","🔥","❤️","💯","🎉","😴","🤔","😅","🤣","😇","🥳","👋","✌️","🤝","💪","🎶","🍕","🍔","☕","🌟","🚀"];
+
+    let currentUser = null;
+    let activeChat  = null;
+    let unsubMsgs   = null;
+    let unsubChats  = null;
+
+    // ── AUTH ──────────────────────────────────────────
+    function switchTab(tab, btn) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("loginForm").classList.toggle("hidden", tab !== "login");
+      document.getElementById("registerForm").classList.toggle("hidden", tab !== "register");
+      setError("");
+    }
+
+    async function doRegister() {
+      const name  = document.getElementById("regName").value.trim();
+      const email = document.getElementById("regEmail").value.trim();
+      const pass  = document.getElementById("regPass").value;
+      if (!name || !email || !pass) return setError("Please fill all fields");
+      setError("Creating account...");
+      try {
+        const cred = await auth.createUserWithEmailAndPassword(email, pass);
+        const avatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=00a884&color=fff&rounded=true&size=128`;
+        await cred.user.updateProfile({ displayName: name, photoURL: avatar });
+        await db.collection("users").doc(cred.user.uid).set({
+          uid: cred.user.uid, name, email, avatar, online: true,
+          lastSeen: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        setError("");
+      } catch (e) { setError(e.message); }
+    }
+
+    async function doLogin() {
+      const email = document.getElementById("loginEmail").value.trim();
+      const pass  = document.getElementById("loginPass").value;
+      if (!email || !pass) return setError("Please fill all fields");
+      setError("Logging in...");
+      try {
+        await auth.signInWithEmailAndPassword(email, pass);
+        setError("");
+      } catch (e) {
+        const msgs = { "auth/user-not-found": "No account found", "auth/wrong-password": "Wrong password", "auth/invalid-email": "Invalid email", "auth/invalid-credential": "Wrong email or password" };
+        setError(msgs[e.code] || e.message);
+      }
+    }
+
+    async function doLogout() {
+      if (currentUser) await db.collection("users").doc(currentUser.uid).update({ online: false }).catch(() => {});
+      auth.signOut();
+    }
+
+    function setError(msg) { document.getElementById("authError").textContent = msg; }
+
+    // ── AUTH STATE ────────────────────────────────────
+    auth.onAuthStateChanged(async user => {
+      if (user) {
+        currentUser = user;
+        await db.collection("users").doc(user.uid).update({ online: true }).catch(() => {});
+        document.getElementById("authScreen").classList.add("hidden");
+        document.getElementById("appScreen").classList.remove("hidden");
+        document.getElementById("myAvatar").src = user.photoURL || `https://ui-avatars.com/api/?name=U&background=00a884&color=fff&rounded=true`;
+        buildEmojiPicker();
+        loadChats();
+      } else {
+        currentUser = null; activeChat = null;
+        document.getElementById("authScreen").classList.remove("hidden");
+        document.getElementById("appScreen").classList.add("hidden");
+        if (unsubChats) unsubChats();
+        if (unsubMsgs) unsubMsgs();
+      }
+    });
+
+    // ── LOAD CHATS ────────────────────────────────────
+    function loadChats() {
+      if (unsubChats) unsubChats();
+      unsubChats = db.collection("chats")
+        .where("members", "array-contains", currentUser.uid)
+        .onSnapshot(snap => {
+          const list = document.getElementById("contactList");
+          list.innerHTML = "";
+          const chats = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          chats.sort((a, b) => (b.lastTime?.seconds || 0) - (a.lastTime?.seconds || 0));
+          chats.forEach(chat => {
+            const otherId = chat.members.find(m => m !== currentUser.uid);
+            const other   = chat.memberInfo?.[otherId];
+            if (!other) return;
+            const li = document.createElement("li");
+            li.className = "contact-item" + (activeChat?.id === chat.id ? " active" : "");
+            li.onclick = () => openChat(chat.id, otherId, other);
+            li.innerHTML = `
+              <img src="${other.avatar}" class="avatar"/>
+              <div class="c-info">
+                <div class="c-name">${other.name}</div>
+                <div class="c-last">${chat.lastMsg || "Tap to chat"}</div>
+              </div>
+              <span class="c-time">${chat.lastTime ? fmtTime(chat.lastTime.toDate()) : ""}</span>`;
+            list.appendChild(li);
+          });
+        });
+    }
+
+    // ── OPEN CHAT ─────────────────────────────────────
+    function openChat(chatId, otherId, otherInfo) {
+      if (unsubMsgs) unsubMsgs();
+      activeChat = { id: chatId, otherId, otherInfo };
+
+      document.getElementById("welcomeScreen").classList.add("hidden");
+      document.getElementById("chatWindow").classList.remove("hidden");
+
+      document.getElementById("chatHeader").innerHTML = `
+        <img src="${otherInfo.avatar}" class="avatar"/>
+        <div>
+          <div class="ch-name">${otherInfo.name}</div>
+          <div class="ch-status" id="otherStatus">...</div>
+        </div>`;
+
+      db.collection("users").doc(otherId).onSnapshot(snap => {
+        const d = snap.data();
+        const el = document.getElementById("otherStatus");
+        if (el) el.innerHTML = d?.online
+          ? `<span class="online-dot"></span>online`
+          : `last seen ${d?.lastSeen ? fmtTime(d.lastSeen.toDate()) : "recently"}`;
+      });
+
+      unsubMsgs = db.collection("chats").doc(chatId).collection("messages")
+        .orderBy("time")
+        .onSnapshot(snap => {
+          const box = document.getElementById("messages");
+          box.innerHTML = "";
+          let lastDate = "";
+          snap.forEach(d => {
+            const msg = d.data();
+            const dt  = msg.time ? msg.time.toDate() : null;
+            const ds  = dt ? dt.toDateString() : "";
+            if (ds && ds !== lastDate) {
+              lastDate = ds;
+              const div = document.createElement("div");
+              div.className = "date-divider";
+              div.innerHTML = `<span>${fmtDate(dt)}</span>`;
+              box.appendChild(div);
+            }
+            const row = document.createElement("div");
+            row.className = `msg-row ${msg.from === currentUser.uid ? "sent" : "received"}`;
+            row.innerHTML = `<div class="bubble">${esc(msg.text)}<span class="ts">${dt ? fmtTime(dt) : ""}</span></div>`;
+            box.appendChild(row);
+          });
+          box.scrollTop = box.scrollHeight;
+        });
+
+      document.querySelectorAll(".contact-item").forEach(el => el.classList.remove("active"));
+      document.getElementById("msgInput").focus();
+    }
+
+    // ── SEND ──────────────────────────────────────────
+    async function sendMessage() {
+      const input = document.getElementById("msgInput");
+      const text  = input.value.trim();
+      if (!text || !activeChat) return;
+      input.value = "";
+      const ts = firebase.firestore.FieldValue.serverTimestamp();
+      await db.collection("chats").doc(activeChat.id).collection("messages").add({ text, from: currentUser.uid, time: ts });
+      await db.collection("chats").doc(activeChat.id).update({ lastMsg: text, lastTime: ts });
+    }
+
+    // ── SEARCH ────────────────────────────────────────
+    function toggleSearch() {
+      const bar = document.getElementById("searchBar");
+      bar.classList.toggle("hidden");
+      if (!bar.classList.contains("hidden")) document.getElementById("searchInput").focus();
+      else { document.getElementById("searchResults").classList.add("hidden"); document.getElementById("searchInput").value = ""; }
+    }
+
+    async function searchUsers() {
+      const q   = document.getElementById("searchInput").value.trim().toLowerCase();
+      const res = document.getElementById("searchResults");
+      if (!q) { res.classList.add("hidden"); return; }
+      const snap = await db.collection("users").get();
+      const found = [];
+      snap.forEach(d => {
+        const u = d.data();
+        if (u.uid !== currentUser.uid && (u.email.toLowerCase().includes(q) || u.name.toLowerCase().includes(q))) found.push(u);
+      });
+      res.innerHTML = "";
+      if (!found.length) {
+        res.innerHTML = `<div style="padding:12px 14px;color:#8696a0;font-size:0.85rem;">No users found</div>`;
+      } else {
+        found.forEach(u => {
+          const div = document.createElement("div");
+          div.className = "search-result-item";
+          div.innerHTML = `<img src="${u.avatar}" class="avatar"/><div><div class="s-name">${u.name}</div><div class="s-email">${u.email}</div></div>`;
+          div.onclick = () => startChat(u);
+          res.appendChild(div);
+        });
+      }
+      res.classList.remove("hidden");
+    }
+
+    async function startChat(other) {
+      const snap = await db.collection("chats").where("members", "array-contains", currentUser.uid).get();
+      let chatId = null;
+      snap.forEach(d => { if (d.data().members.includes(other.uid)) chatId = d.id; });
+
+      if (!chatId) {
+        const myAvatar = currentUser.photoURL || `https://ui-avatars.com/api/?name=Me&background=00a884&color=fff&rounded=true`;
+        const ref = await db.collection("chats").add({
+          members: [currentUser.uid, other.uid],
+          memberInfo: {
+            [currentUser.uid]: { name: currentUser.displayName || "Me", avatar: myAvatar },
+            [other.uid]: { name: other.name, avatar: other.avatar }
+          },
+          lastMsg: "", lastTime: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        chatId = ref.id;
+      }
+
+      document.getElementById("searchBar").classList.add("hidden");
+      document.getElementById("searchResults").classList.add("hidden");
+      document.getElementById("searchInput").value = "";
+      openChat(chatId, other.uid, { name: other.name, avatar: other.avatar });
+    }
+
+    // ── EMOJI ─────────────────────────────────────────
+    function buildEmojiPicker() {
+      const picker = document.getElementById("emojiPicker");
+      picker.innerHTML = "";
+      emojis.forEach(em => {
+        const s = document.createElement("span");
+        s.textContent = em;
+        s.onclick = () => { document.getElementById("msgInput").value += em; document.getElementById("msgInput").focus(); };
+        picker.appendChild(s);
+      });
+    }
+
+    function toggleEmoji() { document.getElementById("emojiPicker").classList.toggle("hidden"); }
+
+    document.addEventListener("click", e => {
+      const p = document.getElementById("emojiPicker");
+      const b = document.getElementById("emojiBtn");
+      if (p && b && !p.contains(e.target) && !b.contains(e.target)) p.classList.add("hidden");
+    });
+
+    // ── HELPERS ───────────────────────────────────────
+    function fmtTime(d) { return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }
+    function fmtDate(d) {
+      const t = new Date(), y = new Date(t); y.setDate(t.getDate() - 1);
+      if (d.toDateString() === t.toDateString()) return "Today";
+      if (d.toDateString() === y.toDateString()) return "Yesterday";
+      return d.toLocaleDateString();
+    }
+    function esc(t) { return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+  </script>
+</body>
+</html>
